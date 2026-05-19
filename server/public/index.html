@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>德州扑克 - 实时多人对战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#0a0e17;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;overflow:hidden}
+.page{width:100%;height:100%;display:flex;flex-direction:column;overflow-y:auto;padding:0 1rem 1rem}
+.header{padding:2rem 1rem;text-align:center;flex-shrink:0}
+.logo{font-size:4rem;line-height:1;margin-bottom:0.5rem}
+.title{font-size:2rem;font-weight:800;background:linear-gradient(135deg,#ffd700,#ff8f00);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{color:#64748b;margin-top:0.5rem;font-size:1rem}
+.card{background:#1a2235;border:1px solid rgba(255,255,255,0.1);border-radius:0.75rem;padding:1.25rem;margin:0.75rem 0;box-shadow:0 4px 20px rgba(0,0,0,0.5)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:0.875rem 1.5rem;border:none;border-radius:0.5rem;font-size:1rem;font-weight:600;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;gap:0.5rem}
+.btn:active{transform:scale(0.95);opacity:0.9}
+.btn-primary{background:linear-gradient(135deg,#ffd700,#ff8f00);color:#1a1a1a;box-shadow:0 0 10px rgba(255,215,0,0.3)}
+.btn-secondary{background:linear-gradient(135deg,#374151,#1f2937);color:#fff;border:1px solid rgba(255,255,255,0.1)}
+.btn-danger{background:linear-gradient(135deg,#ef5350,#c62828);color:#fff}
+.btn-success{background:linear-gradient(135deg,#66bb6a,#2e7d32);color:#fff}
+.input{width:100%;padding:0.875rem 1rem;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:0.5rem;color:#fff;font-size:1rem;outline:none}
+.input:focus{border-color:#ffd700}
+input[type="range"]{-webkit-appearance:none;width:100%;height:0.5rem;background:rgba(255,255,255,0.1);border-radius:0.25rem;outline:none}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:1.5rem;height:1.5rem;border-radius:50%;background:linear-gradient(135deg,#ffd700,#ff8f00);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.3)}
+.table-area{flex:1;display:flex;align-items:center;justify-content:center;padding:0.5rem;position:relative}
+.table-surface{position:relative;width:95%;aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at center,#2e7d32 0%,#1b5e20 40%,#0d3b10 80%);border:3px solid rgba(255,215,0,0.3);box-shadow:inset 0 0 30px rgba(0,0,0,0.6),0 0 20px rgba(0,0,0,0.8)}
+.table-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:2}
+.pot-amount{font-size:1.5rem;font-weight:700;color:#ffd700;text-shadow:0 2px 4px rgba(0,0,0,0.5)}
+.phase-info{font-size:0.875rem;color:#94a3b8;margin-top:0.5rem}
+.community-cards{display:flex;gap:0.5rem;justify-content:center;margin:0.75rem 0}
+.poker-card{width:2.8rem;height:3.9rem;border-radius:0.5rem;background:linear-gradient(135deg,#fff,#f0f0f0);box-shadow:0 2px 8px rgba(0,0,0,0.4);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;color:#1a1a1a;position:relative;overflow:hidden}
+.poker-card.red{color:#e53935}
+.poker-card.back{background:linear-gradient(135deg,#1a56c4,#0d2b7a);border:2px solid #fff}
+.card-rank{font-size:1rem;line-height:1}
+.card-suit{font-size:1.25rem;line-height:1}
+.player-seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:0.25rem;padding:0.25rem;transition:all 0.3s;z-index:3}
+.player-avatar{width:2.8rem;height:2.8rem;border-radius:50%;background:linear-gradient(135deg,#374151,#1f2937);display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;border:2px solid rgba(255,255,255,0.2)}
+.player-seat.active .player-avatar{border-color:#ffd700;box-shadow:0 0 12px rgba(255,215,0,0.6)}
+.player-name{font-size:0.75rem;max-width:4rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.player-chips{font-size:0.7rem;color:#94a3b8}
+.player-bet{font-size:0.7rem;color:#ffd700;font-weight:600}
+.my-hand-area{padding:0.75rem;text-align:center;background:rgba(0,0,0,0.8);border-top:1px solid rgba(255,255,255,0.1)}
+.my-cards-label{font-size:0.75rem;color:#64748b;margin-bottom:0.5rem}
+.my-cards{display:flex;gap:0.75rem;justify-content:center}
+.my-card{width:3.5rem;height:4.9rem;border-radius:0.6rem;background:linear-gradient(135deg,#fff,#f0f0f0);box-shadow:0 4px 12px rgba(0,0,0,0.5);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:#1a1a1a}
+.my-card.red{color:#e53935}
+.hand-rank{color:#ffd700;font-size:1rem;font-weight:700;margin-top:0.5rem}
+.action-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:0.5rem;padding:0.75rem;background:rgba(0,0,0,0.9);border-top:1px solid rgba(255,255,255,0.1)}
+.action-btn{padding:0.75rem 0.25rem;border:none;border-radius:0.5rem;font-size:0.875rem;font-weight:600;color:#fff;cursor:pointer}
+.action-btn:active{transform:scale(0.95)}
+.fold-btn{background:linear-gradient(135deg,#ef5350,#c62828)}
+.check-btn{background:linear-gradient(135deg,#42a5f5,#1565c0)}
+.call-btn{background:linear-gradient(135deg,#66bb6a,#2e7d32)}
+.raise-btn{background:linear-gradient(135deg,#ab47bc,#6a1b9a)}
+.allin-btn{background:linear-gradient(135deg,#ffd54f,#ff8f00);color:#1a1a1a}
+.toast{position:fixed;top:5rem;left:50%;transform:translateX(-50%);padding:0.75rem 2rem;border-radius:2rem;font-size:0.875rem;font-weight:600;z-index:200;animation:fadeIn 0.3s;box-shadow:0 4px 20px rgba(0,0,0,0.5)}
+.toast.success{background:rgba(76,175,80,0.95);color:#fff}
+.toast.error{background:rgba(239,83,80,0.95);color:#fff}
+.toast.info{background:rgba(33,150,243,0.95);color:#fff}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-50%) translateY(-0.5rem)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.room-list{display:flex;flex-direction:column;gap:0.5rem;margin-top:0.75rem}
+.room-item{padding:1rem;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:0.75rem;cursor:pointer;transition:all 0.2s;display:flex;justify-content:space-between;align-items:center}
+.room-item:active{background:rgba(255,255,255,0.08);border-color:rgba(255,215,0,0.3)}
+.room-code{font-size:1.5rem;font-weight:700;color:#ffd700;letter-spacing:0.15rem}
+.room-meta{font-size:0.75rem;color:#94a3b8}
+.seats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-top:1rem}
+.seat-cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:0.75rem}
+.seat-cell.occupied{background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.12)}
+.seat-cell.me{border-color:rgba(255,215,0,0.4);box-shadow:0 0 8px rgba(255,215,0,0.2)}
+.seat-player{display:flex;flex-direction:column;align-items:center;gap:0.25rem}
+.seat-avatar{width:2.5rem;height:2.5rem;border-radius:50%;background:linear-gradient(135deg,#374151,#1f2937);display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:700}
+.seat-name{font-size:0.75rem;max-width:4rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.seat-status{font-size:0.65rem;padding:0.15rem 0.4rem;border-radius:0.25rem;background:rgba(255,255,255,0.06);color:#94a3b8}
+.seat-empty{color:#64748b;font-size:0.75rem;text-align:center}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:2rem;z-index:100;backdrop-filter:blur(4px)}
+.leader-item{display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:rgba(255,255,255,0.02);border-radius:0.5rem;margin-bottom:0.5rem}
+.leader-rank{width:1.8rem;height:1.8rem;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:0.875rem;font-weight:700;background:rgba(255,255,255,0.08)}
+.leader-rank.top{background:linear-gradient(135deg,#ffd700,#ff8f00);color:#1a1a1a}
+.leader-avatar{width:2.2rem;height:2.2rem;border-radius:50%;background:linear-gradient(135deg,#374151,#1f2937);display:flex;align-items:center;justify-content:center;font-weight:600}
+.leader-name{flex:1;font-size:0.875rem}
+.leader-chips{color:#ffd700;font-weight:600}
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem;color:#64748b}
+.spinner{width:2rem;height:2rem;border:3px solid rgba(255,255,255,0.1);border-top-color:#ffd700;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.winner-modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.95);padding:2rem;border-radius:1rem;text-align:center;border:2px solid #ffd700;z-index:100;min-width:16rem;box-shadow:0 0 40px rgba(255,215,0,0.3)}
+.winner-title{font-size:1.5rem;font-weight:700;color:#ffd700;margin-bottom:1rem}
+.winner-info{font-size:1rem;line-height:1.6}
+.hand-name{color:#66bb6a;font-weight:700;font-size:1.1rem;margin-top:0.5rem}
+.admin-body{display:flex;min-height:100vh}
+.admin-sidebar{width:14rem;background:rgba(0,0,0,0.4);border-right:1px solid rgba(255,255,255,0.1);padding:1rem}
+.sidebar-item{display:block;width:100%;padding:0.875rem 1rem;background:transparent;border:none;border-radius:0.5rem;color:#94a3b8;text-align:left;cursor:pointer;transition:all 0.2s;margin-bottom:0.25rem;font-size:0.875rem}
+.sidebar-item:hover,.sidebar-item.active{background:rgba(255,215,0,0.1);color:#ffd700}
+.admin-content{flex:1;padding:2rem;overflow-y:auto}
+.stat-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:1rem;margin:1rem 0}
+.stat-card{padding:1.25rem;background:#1a2235;border-radius:0.5rem;border:1px solid rgba(255,255,255,0.1)}
+.stat-label{font-size:0.75rem;color:#64748b}
+.stat-value{font-size:1.75rem;font-weight:700;margin-top:0.5rem}
+.data-table{width:100%;border-collapse:collapse;font-size:0.875rem;margin-top:1rem}
+.data-table th,.data-table td{padding:0.75rem;text-align:left;border-bottom:1px solid rgba(255,255,255,0.1)}
+.data-table th{background:rgba(0,0,0,0.3);color:#94a3b8;font-weight:600}
+.badge{padding:0.2rem 0.5rem;border-radius:0.25rem;font-size:0.75rem;font-weight:500}
+.badge.playing{background:rgba(76,175,80,0.15);color:#81c784}
+.badge.waiting{background:rgba(33,150,243,0.15);color:#64b5f6}
+.hidden{display:none !important}
+.nav-bar{display:flex;justify-content:space-around;padding:0.75rem;background:rgba(0,0,0,0.8);border-top:1px solid rgba(255,255,255,0.05);position:fixed;bottom:0;left:0;right:0;z-index:50}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:0.15rem;color:#64748b;font-size:0.75rem;text-decoration:none;cursor:pointer}
+.nav-item.active{color:#ffd700}
+.game-header{display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;background:rgba(0,0,0,0.6);flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== 工具函数 =====
+const $ = id => document.getElementById(id);
+const SUIT_SYM = {s:'\u2660',h:'\u2665',d:'\u2666',c:'\u2663'};
+const HAND_NAMES = {1:'\u9ad8\u724c',2:'\u4e00\u5bf9',3:'\u4e24\u5bf9',4:'\u4e09\u6761',5:'\u987a\u5b50',6:'\u540c\u82b1',7:'\u846b\u82a6',8:'\u56db\u6761',9:'\u540c\u82b1\u987a',10:'\u7687\u5bb6\u540c\u82b1\u987a'};
+const PHASE_NAMES = {waiting:'\u7b49\u5f85\u4e2d',preflop:'\u7ffb\u724c\u524d',flop:'\u7ffb\u724c',turn:'\u8f6c\u724c',river:'\u6cb3\u724c',showdown:'\u644a\u724c',finished:'\u5df2\u7ed3\u675f'};
+
+function fmtCard(c){ return c ? c[0]+(SUIT_SYM[c[1]]||c[1]) : '?'; }
+function fmtChips(n){ if(!n)return'0'; if(n>=10000)return(n/10000).toFixed(1)+'\u4e07'; if(n>=1000)return(n/1000).toFixed(1)+'k'; return n+''; }
+function showToast(msg, type='info'){
+  const el = document.createElement('div'); el.className = 'toast '+type; el.textContent = msg;
+  document.body.appendChild(el); setTimeout(()=>el.remove(), 3000);
+}
+
+const API = async (url, opts={}) => {
+  try{
+    const res = await fetch(url, {headers:{'Content-Type':'application/json'}, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined});
+    return await res.json();
+  }catch(e){ return {success:false, error:e.message}; }
+};
+
+let currentUser = null;
+let currentRoom = null;
+let gameState = null;
+let es = null;
+let mySeat = -1;
+
+// ===== 页面路由 =====
+const pages = {
+  home: renderHome,
+  room: renderRoom,
+  game: renderGame,
+  admin: renderAdmin,
+  adminDashboard: renderAdminDashboard
+};
+
+function navigate(page, params={}){
+  history.pushState({page, params}, '', page === 'home' ? '/' : page === 'room' ? `/room/${params.code}` : page === 'game' ? `/game/${params.id}` : page === 'admin' ? '/admin' : '/admin/dashboard');
+  const fn = pages[page];
+  if(fn) fn(params);
+}
+
+window.onpopstate = e => { if(e.state){ const fn = pages[e.state.page]; if(fn) fn(e.state.params); } };
+
+// ===== 首页 =====
+function renderHome(){
+  $('app').innerHTML = `
+    <div class="header">
+      <div class="logo">&#127137;</div>
+      <div class="title">\u5fb7\u5dde\u6251\u514b</div>
+      <div class="subtitle">\u5b9e\u65f6\u591a\u4eba\u5bf9\u6218</div>
+    </div>
+    <div class="page" id="home-content">
+      ${!currentUser ? renderNicknameForm() : renderLoggedInHome()}
+    </div>
+    <div class="nav-bar">
+      <a class="nav-item active" onclick="navigate('home')">&#127968;<span>\u9996\u9875</span></a>
+      <a class="nav-item" onclick="navigate('admin')">&#128272;<span>\u7ba1\u7406</span></a>
+    </div>`;
+}
+
+function renderNicknameForm(){
+  return `<div class="card">
+    <h3 style="margin-bottom:1rem">\u8bbe\u7f6e\u6635\u79f0</h3>
+    <input id="nickname-input" class="input" placeholder="\u8f93\u5165\u4f60\u7684\u6635\u79f0" maxlength="16">
+    <button class="btn btn-primary" style="margin-top:1rem;width:100%" onclick="joinAsGuest()">\u8fdb\u5165\u6e38\u620f</button>
+  </div>`;
+}
+
+async function joinAsGuest(){
+  const name = $('nickname-input').value.trim();
+  if(!name) return showToast('\u8bf7\u8f93\u5165\u6635\u79f0', 'error');
+  const data = await API('/api/users/guest', {method:'POST', body:{nickname:name}});
+  if(data.success){ currentUser = data.data; localStorage.setItem('poker_uid', data.data.id); renderHome(); }
+}
+
+function renderLoggedInHome(){
+  return `<div class="card" style="display:flex;align-items:center;gap:1rem">
+    <div style="width:3.5rem;height:3.5rem;border-radius:50%;background:linear-gradient(135deg,#374151,#1f2937);display:flex;align-items:center;justify-content:center;font-size:1.75rem;font-weight:700">${currentUser.nickname[0]}</div>
+    <div><div style="font-weight:700;font-size:1.1rem">${currentUser.nickname}</div><div style="color:#ffd700">\u7b79\u7801: ${currentUser.chips}</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin:1rem 0">
+    <button class="btn btn-primary" style="flex-direction:column;padding:1.25rem 0.5rem" onclick="showCreateModal()">
+      <span style="font-size:2rem">&#127922;</span><span style="font-size:0.8rem;margin-top:0.35rem">\u521b\u5efa\u623f\u95f4</span>
+    </button>
+    <button class="btn btn-secondary" style="flex-direction:column;padding:1.25rem 0.5rem" onclick="showJoinModal()">
+      <span style="font-size:2rem">&#128233;</span><span style="font-size:0.8rem;margin-top:0.35rem">\u52a0\u5165\u623f\u95f4</span>
+    </button>
+    <button class="btn btn-secondary" style="flex-direction:column;padding:1.25rem 0.5rem" onclick="loadHomeData()">
+      <span style="font-size:2rem">&#128260;</span><span style="font-size:0.8rem;margin-top:0.35rem">\u5237\u65b0</span>
+    </button>
+  </div>
+  <div id="rooms-section"><div class="loading"><div class="spinner"></div><p>\u52a0\u8f7d\u4e2d...</p></div></div>
+  <div id="leaderboard-section"></div>
+  <div id="create-modal"></div>
+  <div id="join-modal"></div>`;
+}
+
+async function loadHomeData(){
+  const [roomsData, lbData] = await Promise.all([API('/api/rooms'), API('/api/system/leaderboard')]);
+  renderRooms(roomsData.data || []);
+  renderLeaderboard(lbData.data || []);
+}
+
+function renderRooms(rooms){
+  const el = $('rooms-section');
+  if(!el) return;
+  el.innerHTML = `<h3 style="margin:1rem 0 0.5rem">\u53ef\u7528\u623f\u95f4</h3>
+    <div class="room-list">${rooms.length ? rooms.map(r => `<div class="room-item" onclick="joinRoom('${r.room_code}')">
+      <div><div class="room-code">${r.room_code}</div><div class="room-meta">${r.current_players||0}/${r.max_players}\u4eba \u00b7 \u76f2\u6ce8 ${r.small_blind}/${r.big_blind}${r.is_password_protected ? ' \u00b7 &#128274;' : ''}</div></div>
+    </div>`).join('') : '<div style="text-align:center;color:#64748b;padding:2rem">\u6682\u65e0\u623f\u95f4\uff0c\u521b\u5efa\u4e00\u4e2a\u5427\uff01</div>'}</div>`;
+}
+
+function renderLeaderboard(users){
+  const el = $('leaderboard-section');
+  if(!el) return;
+  el.innerHTML = `<h3 style="margin:1rem 0 0.5rem">&#127942; \u6392\u884c\u699c</h3>
+    ${users.map((u,i) => `<div class="leader-item"><div class="leader-rank ${i<3?'top':''}">${i+1}</div>
+      <div class="leader-avatar">${u.nickname[0]}</div><div class="leader-name">${u.nickname}</div><div class="leader-chips">${u.chips}</div></div>`).join('')}`;
+}
+
+function showCreateModal(){
+  const el = $('create-modal');
+  if(!el) return;
+  el.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)this.innerHTML=''">
+    <div class="card" style="width:100%;max-width:24rem">
+      <h3 style="margin-bottom:1rem;text-align:center">\u521b\u5efa\u623f\u95f4</h3>
+      <div style="margin-bottom:1rem"><label style="font-size:0.875rem;color:#94a3b8;display:block;margin-bottom:0.5rem">\u76f2\u6ce8</label>
+        <div id="blind-btns" style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button class="btn btn-primary" style="font-size:0.875rem;padding:0.5rem 0.75rem" onclick="selectBlind(this,10,20)">10/20</button>
+          <button class="btn btn-secondary" style="font-size:0.875rem;padding:0.5rem 0.75rem" onclick="selectBlind(this,25,50)">25/50</button>
+          <button class="btn btn-secondary" style="font-size:0.875rem;padding:0.5rem 0.75rem" onclick="selectBlind(this,50,100)">50/100</button>
+        </div>
+      </div>
+      <div style="margin-bottom:1rem"><label style="font-size:0.875rem;color:#94a3b8;display:block;margin-bottom:0.5rem">\u6700\u5927\u4eba\u6570: <span id="mp-val">9</span></label><input type="range" id="max-players" value="9" min="2" max="9" oninput="$('mp-val').textContent=this.value"></div>
+      <div style="display:flex;gap:0.5rem"><button class="btn btn-secondary" style="flex:1" onclick="$('create-modal').innerHTML=''">\u53d6\u6d88</button><button class="btn btn-primary" style="flex:1" onclick="createRoom()">\u521b\u5efa</button></div>
+    </div>
+  </div>`;
+}
+
+let selectedSB = 10, selectedBB = 20;
+function selectBlind(btn, sb, bb){ selectedSB = sb; selectedBB = bb; document.querySelectorAll('#blind-btns button').forEach(b => b.className = 'btn btn-secondary'); btn.className = 'btn btn-primary'; }
+
+async function createRoom(){
+  const data = await API('/api/rooms/create', {method:'POST', body:{userId:currentUser.id, maxPlayers:parseInt($('max-players').value), smallBlind:selectedSB, bigBlind:selectedBB, thinkTime:30}});
+  if(data.success){ showToast('\u521b\u5efa\u6210\u529f\uff01'); navigate('room', {code:data.data.roomCode}); }
+}
+
+function showJoinModal(){
+  const el = $('join-modal');
+  if(!el) return;
+  el.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)this.innerHTML=''">
+    <div class="card" style="width:100%;max-width:24rem">
+      <h3 style="margin-bottom:1rem;text-align:center">\u52a0\u5165\u623f\u95f4</h3>
+      <input id="join-code" class="input" placeholder="\u8f93\u51656\u4f4d\u623f\u95f4\u53f7" maxlength="6" style="text-transform:uppercase;font-size:1.5rem;text-align:center;letter-spacing:0.25rem;margin-bottom:1rem">
+      <div style="display:flex;gap:0.5rem"><button class="btn btn-secondary" style="flex:1" onclick="$('join-modal').innerHTML=''">\u53d6\u6d88</button><button class="btn btn-primary" style="flex:1" onclick="joinRoom($('join-code').value)">\u52a0\u5165</button></div>
+    </div>
+  </div>`;
+}
+
+async function joinRoom(code){
+  if(!code || code.length < 6) return showToast('\u8bf7\u8f93\u5165\u6b63\u786e\u7684\u623f\u95f4\u53f7', 'error');
+  if(!currentUser) return showToast('\u8bf7\u5148\u8bbe\u7f6e\u6635\u79f0', 'error');
+  const data = await API('/api/rooms/join', {method:'POST', body:{userId:currentUser.id, roomCode:code.toUpperCase()}});
+  if(data.success){ mySeat = data.data.seat; navigate('room', {code:code.toUpperCase()}); }
+  else showToast(data.error, 'error');
+}
+
+// ===== 房间页 =====
+async function renderRoom(params){
+  const code = typeof params === 'string' ? params : params.code;
+  const roomData = await API(`/api/rooms/code/${code}`);
+  if(!roomData.success || !roomData.data){ showToast('\u623f\u95f4\u4e0d\u5b58\u5728', 'error'); navigate('home'); return; }
+  currentRoom = roomData.data;
+  const playersData = await API(`/api/rooms/${currentRoom.id}/players`);
+  const players = playersData.data || [];
+
+  $('app').innerHTML = `
+    <div class="page" style="padding-bottom:6rem">
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem">
+        <button class="btn btn-secondary" style="padding:0.5rem 0.75rem" onclick="navigate('home')">&#8592;</button>
+        <div><div style="font-size:1.5rem;font-weight:700;color:#ffd700;letter-spacing:0.1rem">${code}</div>
+        <div style="font-size:0.875rem;color:#64748b">${currentRoom.status === 'waiting' ? '\u7b49\u5f85\u4e2d' : '\u6e38\u620f\u4e2d'}</div></div>
+      </div>
+      <div class="seats-grid" id="room-seats"></div>
+    </div>
+    <div style="position:fixed;bottom:0;left:0;right:0;padding:1rem;background:linear-gradient(to top,rgba(0,0,0,0.95),transparent);z-index:10">
+      ${currentRoom.host_id === currentUser?.id ? `<button class="btn btn-primary" style="width:100%" onclick="startGame()">\u5f00\u59cb\u6e38\u620f</button>` : `<button class="btn btn-secondary" style="width:100%" onclick="navigate('home')">\u79bb\u5f00\u623f\u95f4</button>`}
+    </div>`;
+  renderSeats(players);
+}
+
+function renderSeats(players){
+  const el = $('room-seats');
+  if(!el) return;
+  el.innerHTML = Array.from({length:9}, (_,i) => {
+    const p = players.find(x => x.seat_number === i);
+    const isMe = p && currentUser && p.user_id === currentUser.id;
+    return p ? `<div class="seat-cell occupied ${isMe?'me':''}"><div class="seat-player">
+      <div class="seat-avatar">${p.user_id}</div><div class="seat-name">${p.status}</div></div></div>`
+      : `<div class="seat-cell"><div class="seat-empty"><span style="font-size:1.5rem">+</span><div>\u7a7a\u4f4d</div></div></div>`;
+  }).join('');
+}
+
+async function startGame(){
+  if(!currentRoom) return;
+  const data = await API('/api/game/start', {method:'POST', body:{roomId:currentRoom.id}});
+  if(data.success){ showToast('\u6e38\u620f\u5f00\u59cb\uff01'); navigate('game', {id:currentRoom.id}); }
+}
+
+// ===== 游戏页 =====
+async function renderGame(params){
+  const roomId = typeof params === 'object' ? params.id : params;
+  $('app').innerHTML = `<div style="width:100%;height:100%;display:flex;flex-direction:column">
+    <div class="game-header">
+      <button class="btn btn-secondary" style="padding:0.5rem 0.75rem;font-size:0.875rem" onclick="leaveGame()">&#8592; \u9000\u51fa</button>
+      <div style="text-align:center"><div id="game-phase" style="font-size:0.75rem;color:#64748b">\u7b49\u5f85\u4e2d</div>
+      <div style="color:#ffd700;font-weight:700">\u5e95\u6c60 <span id="game-pot">0</span></div></div><div></div>
+    </div>
+    <div class="table-area">
+      <div class="table-surface" id="table-surface">
+        <div class="table-center">
+          <div class="community-cards" id="community-cards"></div>
+          <div class="phase-info" id="phase-info">\u7b49\u5f85\u4e2d</div>
+        </div>
+      </div>
+    </div>
+    <div class="my-hand-area" id="my-hand-area" style="display:none">
+      <div class="my-cards-label">\u6211\u7684\u624b\u724c</div>
+      <div class="my-cards" id="my-cards"></div>
+      <div class="hand-rank" id="hand-rank"></div>
+    </div>
+    <div class="action-bar" id="action-bar" style="display:none">
+      <button class="action-btn fold-btn" onclick="gameAction('fold')">\u5f03\u724c</button>
+      <button class="action-btn check-btn" id="btn-check" onclick="gameAction('check')">\u8fc7\u724c</button>
+      <button class="action-btn call-btn" id="btn-call" onclick="gameAction('call')" style="display:none">\u8ddf\u6ce8</button>
+      <button class="action-btn raise-btn" onclick="gameAction('raise', 40)">\u52a0\u6ce8</button>
+      <button class="action-btn allin-btn" onclick="gameAction('all_in')">\u5168\u4e0b</button>
+    </div>
+    <div id="winner-modal"></div>
+  </div>`;
+
+  // SSE连接
+  if(es) es.close();
+  es = new EventSource(`/api/sse?userId=${currentUser?.id||0}&roomId=${roomId}`);
+  es.onmessage = e => { try{ const msg = JSON.parse(e.data); handleGameEvent(msg); }catch(err){} };
+
+  // 加载初始状态
+  const data = await API(`/api/game/state/${roomId}`);
+  if(data.success && data.data) updateGameUI(data.data);
+}
+
+function handleGameEvent(msg){
+  if(msg.type === 'state_update' || msg.type === 'game_started') updateGameUI(msg.state);
+  if(msg.type === 'hand_finished'){ updateGameUI(msg.state); showWinnerModal(msg.state); }
+}
+
+function updateGameUI(state){
+  gameState = state;
+  if(!state) return;
+
+  // 更新阶段和底池
+  const phaseEl = $('phase-info');
+  if(phaseEl) phaseEl.textContent = PHASE_NAMES[state.phase] || state.phase;
+  const potEl = $('game-pot');
+  if(potEl) potEl.textContent = fmtChips(state.pot);
+
+  // 更新公共牌
+  const ccEl = $('community-cards');
+  if(ccEl){
+    const cards = state.communityCards || [];
+    ccEl.innerHTML = cards.map(c => `<div class="poker-card ${'hd'.includes(c[1])?'red':''}"><span class="card-rank">${c[0]}</span><span class="card-suit">${SUIT_SYM[c[1]]||c[1]}</span></div>`).join('')
+      + Array(5 - cards.length).fill('<div class="poker-card back"></div>').join('');
+  }
+
+  // 更新玩家位置
+  renderPlayers(state);
+
+  // 我的手牌
+  const me = state.players?.find(p => p.userId === currentUser?.id);
+  if(me && me.holeCards && me.holeCards.length === 2){
+    const handArea = $('my-hand-area');
+    if(handArea) handArea.style.display = 'block';
+    const cardsEl = $('my-cards');
+    if(cardsEl) cardsEl.innerHTML = me.holeCards.map(c => `<div class="my-card ${'hd'.includes(c[1])?'red':''}">${fmtCard(c)}</div>`).join('');
+
+    // 操作按钮
+    const isMyTurn = state.currentSeat === me.seat && state.phase !== 'finished';
+    const actionBar = $('action-bar');
+    if(actionBar) actionBar.style.display = isMyTurn ? 'grid' : 'none';
+
+    if(isMyTurn){
+      const toCall = state.currentBet - me.bet;
+      const btnCheck = $('btn-check');
+      const btnCall = $('btn-call');
+      if(btnCheck && btnCall){
+        if(toCall <= 0){ btnCheck.style.display = 'block'; btnCall.style.display = 'none'; }
+        else { btnCheck.style.display = 'none'; btnCall.style.display = 'block'; btnCall.textContent = `\u8ddf\u6ce8 ${fmtChips(toCall)}`; }
+      }
+    }
+  }
+}
+
+function renderPlayers(state){
+  // 清除旧位置
+  document.querySelectorAll('.player-seat').forEach(el => el.remove());
+  const table = $('table-surface');
+  if(!table) return;
+
+  const me = state.players?.find(p => p.userId === currentUser?.id);
+  const mySeatNum = me?.seat ?? 0;
+
+  state.players?.forEach(p => {
+    const adj = (p.seat - mySeatNum + 9) % 9;
+    const pos = [[50,85],[78,72],[92,50],[88,25],[72,12],[50,8],[28,12],[12,25],[8,50]][adj] || [50,85];
+    const el = document.createElement('div');
+    el.className = `player-seat ${state.currentSeat === p.seat ? 'active' : ''} ${p.isFolded ? '' : ''}`;
+    el.style.cssText = `left:${pos[0]}%;top:${pos[1]}%;transform:translate(-50%,-50%)`;
+    el.innerHTML = `<div class="player-avatar">${p.nickname[0]}</div>
+      <div class="player-name">${p.nickname}</div>
+      <div class="player-chips">${fmtChips(p.chips)}</div>
+      ${p.bet > 0 ? `<div class="player-bet">${fmtChips(p.bet)}</div>` : ''}`;
+    table.appendChild(el);
+  });
+}
+
+async function gameAction(action, amount){
+  if(!gameState || !currentUser) return;
+  const data = await API('/api/game/action', {method:'POST', body:{roomId:gameState.roomId, userId:currentUser.id, action, amount}});
+  if(data.success && data.state) updateGameUI(data.state);
+  if(data.error) showToast(data.error, 'error');
+}
+
+function showWinnerModal(state){
+  const el = $('winner-modal');
+  if(!el || !state.winners?.length) return;
+  const w = state.winners[0];
+  const winner = state.players.find(p => p.seat === w.seat);
+  el.innerHTML = `<div class="winner-modal" onclick="this.remove()">
+    <div class="winner-title">&#127942; \u724c\u5c40\u7ed3\u675f</div>
+    <div class="winner-info">${winner?.nickname || ''} \u8d62\u5f97 ${fmtChips(w.winAmount)}</div>
+    ${w.hand ? `<div class="hand-name">${w.hand.name || HAND_NAMES[w.hand.rank] || ''}</div>` : ''}
+    <div style="margin-top:1rem;color:#94a3b8;font-size:0.875rem">\u70b9\u51fb\u5173\u95ed</div>
+  </div>`;
+}
+
+function leaveGame(){ if(es) es.close(); navigate('home'); }
+
+// ===== 管理后台 =====
+function renderAdmin(){
+  $('app').innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0a0e17,#111827);padding:2rem">
+    <div class="card" style="width:100%;max-width:22rem;padding:2rem">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <div style="font-size:2.5rem">&#128272;</div>
+        <h2 style="background:linear-gradient(135deg,#ffd700,#ff8f00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:1.5rem">\u7ba1\u7406\u540e\u53f0</h2>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.875rem">
+        <input id="admin-user" class="input" placeholder="\u7528\u6237\u540d" value="admin">
+        <input id="admin-pass" type="password" class="input" placeholder="\u5bc6\u7801">
+        <button class="btn btn-primary" style="width:100%" onclick="adminLogin()">\u767b\u5f55</button>
+        <div id="admin-error" style="color:#ef5350;font-size:0.875rem;text-align:center"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function adminLogin(){
+  const data = await API('/api/admin/login', {method:'POST', body:{username:$('admin-user').value, password:$('admin-pass').value}});
+  if(data.success){ localStorage.setItem('admin_token', data.data.token); navigate('adminDashboard'); }
+  else{ const el = $('admin-error'); if(el) el.textContent = data.error || '\u767b\u5f55\u5931\u8d25'; }
+}
+
+async function renderAdminDashboard(){
+  if(!localStorage.getItem('admin_token')){ navigate('admin'); return; }
+  const [dash, users, rooms, configs] = await Promise.all([
+    API('/api/admin/dashboard'), API('/api/admin/users'), API('/api/admin/rooms'), API('/api/admin/configs')
+  ]);
+
+  $('app').innerHTML = `<div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.875rem 1.5rem;background:rgba(0,0,0,0.6);border-bottom:1px solid rgba(255,255,255,0.1)">
+      <div style="display:flex;align-items:center;gap:0.5rem"><span style="font-size:1.25rem">&#128272;</span><span style="font-weight:700">\u7ba1\u7406\u540e\u53f0</span></div>
+      <button onclick="adminLogout()" style="background:rgba(239,83,80,0.15);border:1px solid rgba(239,83,80,0.3);color:#ef5350;padding:0.35rem 0.75rem;border-radius:0.5rem;cursor:pointer;font-size:0.875rem">\u9000\u51fa</button>
+    </div>
+    <div class="admin-body">
+      <div class="admin-sidebar">
+        <button class="sidebar-item active" onclick="showAdminTab('dash', this)">&#128202; \u4eea\u8868\u76d8</button>
+        <button class="sidebar-item" onclick="showAdminTab('users', this)">&#128101; \u7528\u6237\u7ba1\u7406</button>
+        <button class="sidebar-item" onclick="showAdminTab('rooms', this)">&#127970; \u623f\u95f4\u76d1\u63a7</button>
+        <button class="sidebar-item" onclick="showAdminTab('config', this)">&#9889; \u7cfb\u7edf\u914d\u7f6e</button>
+      </div>
+      <div class="admin-content">
+        <div id="tab-dash">
+          <h2 style="margin-bottom:1rem">\u6570\u636e\u6982\u89c8</h2>
+          <div class="stat-cards">${Object.entries(dash.data?.stats || {}).map(([k,v]) => `<div class="stat-card">
+            <div class="stat-label">${k.replace(/_/g,' ')}</div><div class="stat-value" style="color:#ffd700">${v}</div></div>`).join('')}</div>
+        </div>
+        <div id="tab-users" class="hidden">
+          <h2 style="margin-bottom:1rem">\u7528\u6237\u7ba1\u7406</h2>
+          <table class="data-table"><thead><tr><th>ID</th><th>\u6635\u79f0</th><th>\u7b79\u7801</th><th>\u5c40\u6570</th><th>\u80dc\u5c40</th></tr></thead>
+          <tbody>${(users.data||[]).map(u => `<tr><td>${u.id}</td><td>${u.nickname}</td><td style="color:#ffd700">${u.chips}</td><td>${u.total_played}</td><td>${u.total_won}</td></tr>`).join('')}</tbody></table>
+        </div>
+        <div id="tab-rooms" class="hidden">
+          <h2 style="margin-bottom:1rem">\u623f\u95f4\u76d1\u63a7</h2>
+          <table class="data-table"><thead><tr><th>ID</th><th>\u623f\u95f4\u53f7</th><th>\u623f\u4e3b</th><th>\u72b6\u6001</th><th>\u4eba\u6570</th></tr></thead>
+          <tbody>${(rooms.data||[]).map(r => `<tr><td>${r.id}</td><td style="color:#ffd700;font-weight:700">${r.room_code}</td><td>${r.host_id}</td>
+            <td><span class="badge ${r.status}">${r.status}</span></td><td>${r.current_players}/${r.max_players}</td></tr>`).join('')}</tbody></table>
+        </div>
+        <div id="tab-config" class="hidden">
+          <h2 style="margin-bottom:1rem">\u7cfb\u7edf\u914d\u7f6e</h2>
+          ${(configs.data||[]).map(c => `<div style="display:flex;justify-content:space-between;align-items:center;padding:1rem;background:#1a2235;border-radius:0.5rem;margin-bottom:0.5rem;border:1px solid rgba(255,255,255,0.1)">
+            <div><div style="font-weight:600">${c.config_key}</div><div style="font-size:0.75rem;color:#64748b">${c.description}</div></div>
+            <div style="color:#ffd700;font-weight:600">${c.config_value}</div></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function showAdminTab(tab, btn){
+  ['dash','users','rooms','config'].forEach(t => { const el = $('tab-'+t); if(el) el.classList.add('hidden'); });
+  const active = $('tab-'+tab); if(active) active.classList.remove('hidden');
+  document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+
+function adminLogout(){ localStorage.removeItem('admin_token'); navigate('home'); }
+
+// ===== 初始化 =====
+function init(){
+  const saved = localStorage.getItem('poker_uid');
+  if(saved){
+    API('/api/users/'+saved).then(d => {
+      if(d.data){ currentUser = d.data; }
+      const path = location.pathname;
+      if(path === '/admin') renderAdmin();
+      else if(path === '/admin/dashboard') renderAdminDashboard();
+      else if(path.startsWith('/room/')) renderRoom({code:path.split('/')[2]});
+      else if(path.startsWith('/game/')) renderGame(path.split('/')[2]);
+      else renderHome();
+      if(currentUser) loadHomeData();
+    });
+  } else {
+    const path = location.pathname;
+    if(path === '/admin') renderAdmin();
+    else if(path === '/admin/dashboard') renderAdminDashboard();
+    else renderHome();
+  }
+}
+
+init();
+</script>
+</body>
+</html>

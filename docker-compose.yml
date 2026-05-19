@@ -1,0 +1,136 @@
+# ============================================================
+# 德州扑克游戏 - Docker Compose 一键部署
+# 使用: docker-compose up -d
+# 停止: docker-compose down
+# ============================================================
+
+version: '3.8'
+
+services:
+  # MySQL数据库
+  mysql:
+    image: mysql:8.0
+    container_name: poker-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: poker_root_123
+      MYSQL_DATABASE: texas_poker
+      MYSQL_USER: poker
+      MYSQL_PASSWORD: poker123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --max_connections=200
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "poker", "-ppoker123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - poker-network
+
+  # Redis缓存
+  redis:
+    image: redis:7-alpine
+    container_name: poker-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - poker-network
+
+  # Node.js后端服务
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    container_name: poker-server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      API_PREFIX: /api
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: poker
+      DB_PASSWORD: poker123
+      DB_NAME: texas_poker
+      DB_CONNECTION_LIMIT: 20
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      JWT_SECRET: ${JWT_SECRET:-poker-jwt-secret-change-me}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:-poker-admin-secret-change-me}
+      ADMIN_DEFAULT_PASSWORD: ${ADMIN_DEFAULT_PASSWORD:-admin123}
+      DEFAULT_INITIAL_CHIPS: 10000
+      DEFAULT_THINK_TIME: 30
+      ROOM_AUTO_DISBAND_MINUTES: 30
+      DISCONNECT_GRACE_SECONDS: 60
+      WECHAT_APPID: ${WECHAT_APPID:-}
+      WECHAT_SECRET: ${WECHAT_SECRET:-}
+      LOG_LEVEL: info
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+      - server_logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - poker-network
+
+  # Nginx前端服务
+  client:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.client
+    container_name: poker-client
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - server
+    volumes:
+      - client_build:/usr/share/nginx/html:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - poker-network
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+  server_logs:
+    driver: local
+  client_build:
+    driver: local
+
+networks:
+  poker-network:
+    driver: bridge

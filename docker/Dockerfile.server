@@ -1,0 +1,22 @@
+# 后端服务 Dockerfile
+FROM node:20-alpine
+
+WORKDIR /app
+
+# 安装依赖
+COPY server/package.json ./
+RUN npm install --production && npm cache clean --force
+
+# 复制源码
+COPY server/ ./
+COPY db/seeds ./db/seeds
+
+# 暴露端口
+EXPOSE 3000
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:3000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
+
+# 启动
+CMD ["node", "index.js"]

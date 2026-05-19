@@ -1,0 +1,219 @@
+/* ===== 全局样式 - 深色赌场主题 ===== */
+
+:root {
+  --color-bg-primary: #0a0e17;
+  --color-bg-secondary: #111827;
+  --color-bg-card: #1a2235;
+  --color-bg-table: #1b5e20;
+  --color-bg-table-dark: #144a18;
+
+  --color-accent-gold: #ffd700;
+  --color-accent-red: #e53935;
+  --color-accent-green: #43a047;
+  --color-accent-blue: #1e88e5;
+  --color-accent-purple: #8e24aa;
+
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-glow: rgba(255, 215, 0, 0.3);
+
+  --font-size-xs: 0.22rem;
+  --font-size-sm: 0.24rem;
+  --font-size-base: 0.28rem;
+  --font-size-lg: 0.32rem;
+  --font-size-xl: 0.4rem;
+  --font-size-2xl: 0.52rem;
+
+  --radius-sm: 0.06rem;
+  --radius-md: 0.12rem;
+  --radius-lg: 0.2rem;
+  --radius-full: 9999px;
+
+  --shadow-gold: 0 0 0.2rem rgba(255, 215, 0, 0.4);
+  --shadow-card: 0 0.04rem 0.2rem rgba(0, 0, 0, 0.5);
+  --shadow-elevation: 0 0.08rem 0.4rem rgba(0, 0, 0, 0.6);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 扑克牌花色颜色 */
+.card-suit-s, .card-suit-c { color: #1a1a1a; }
+.card-suit-h, .card-suit-d { color: #e53935; }
+
+/* 筹码颜色 */
+.chip-white { background: linear-gradient(145deg, #f5f5f5, #e0e0e0); color: #333; }
+.chip-red { background: linear-gradient(145deg, #ef5350, #c62828); color: #fff; }
+.chip-blue { background: linear-gradient(145deg, #42a5f5, #1565c0); color: #fff; }
+.chip-green { background: linear-gradient(145deg, #66bb6a, #2e7d32); color: #fff; }
+.chip-black { background: linear-gradient(145deg, #616161, #212121); color: #fff; }
+.chip-purple { background: linear-gradient(145deg, #ab47bc, #6a1b9a); color: #fff; }
+.chip-gold { background: linear-gradient(145deg, #ffd54f, #ff8f00); color: #333; }
+
+/* 按钮样式 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.4rem;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active {
+  transform: scale(0.95);
+  opacity: 0.9;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #ffd700, #ff8f00);
+  color: #1a1a1a;
+  box-shadow: var(--shadow-gold);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, #374151, #1f2937);
+  color: #fff;
+  border: 0.02rem solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #ef5350, #c62828);
+  color: #fff;
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #66bb6a, #2e7d32);
+  color: #fff;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn:disabled:active {
+  transform: none;
+}
+
+/* 卡片容器 */
+.card {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 0.02rem solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+/* 输入框 */
+.input {
+  width: 100%;
+  padding: 0.2rem 0.3rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 0.02rem solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input:focus {
+  border-color: var(--color-accent-gold);
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* 动画 */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(0.2rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0.1rem rgba(255, 215, 0, 0.3); }
+  50% { box-shadow: 0 0 0.3rem rgba(255, 215, 0, 0.6); }
+}
+
+@keyframes deal-card {
+  from { 
+    opacity: 0;
+    transform: translateY(-2rem) rotateY(180deg) scale(0.5);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0) rotateY(0) scale(1);
+  }
+}
+
+@keyframes chip-fly {
+  from { transform: translate(var(--start-x), var(--start-y)) scale(0.5); opacity: 0; }
+  to { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+@keyframes float-up {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-1rem); opacity: 0; }
+}
+
+.animate-fadeIn { animation: fadeIn 0.3s ease-out; }
+.animate-slideUp { animation: slideUp 0.3s ease-out; }
+.animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+.animate-deal { animation: deal-card 0.4s ease-out; }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 0.04rem; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: var(--radius-full); }
+
+/* 工具类 */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.gap-1 { gap: 0.1rem; }
+.gap-2 { gap: 0.2rem; }
+.gap-3 { gap: 0.3rem; }
+.w-full { width: 100%; }
+.h-full { height: 100%; }
+.text-center { text-align: center; }
+.text-gold { color: var(--color-accent-gold); }
+.text-green { color: var(--color-accent-green); }
+.text-red { color: var(--color-accent-red); }
+.font-bold { font-weight: 700; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 毛玻璃效果 */
+.glass {
+  background: rgba(17, 24, 39, 0.85);
+  backdrop-filter: blur(0.2rem);
+  -webkit-backdrop-filter: blur(0.2rem);
+}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="description" content="德州扑克 - 免注册实时多人对战" />
+  <meta property="og:title" content="德州扑克" />
+  <meta property="og:description" content="来一局德州扑克吧！" />
+  <title>德州扑克</title>
+  <script src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></script>
+  <script>
+    (function() {
+      const docEl = document.documentElement;
+      const metaEl = document.querySelector('meta[name="viewport"]');
+      const dpr = window.devicePixelRatio || 1;
+      const scale = 1 / dpr;
+      const width = docEl.clientWidth;
+      const rem = width / 10;
+      docEl.style.fontSize = rem + 'px';
+      docEl.setAttribute('data-dpr', dpr);
+      window.addEventListener('resize', function() {
+        const w = docEl.clientWidth;
+        docEl.style.fontSize = (w / 10) + 'px';
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
